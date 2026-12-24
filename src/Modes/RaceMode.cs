@@ -717,7 +717,7 @@ namespace StreamTok.GtaV.Modes
                 UpdateBroadcast();
                 long tCam = sw.ElapsedMilliseconds - tClear;
 
-                if (_cfg.Scenery)
+                if (_cfg.Scenery || (StreamTok.GtaV.Effects.Christmas.Enabled && StreamTok.GtaV.Effects.Christmas.StreetOn))
                 {
                     Racer lead = null;
                     foreach (Racer r in _racers)

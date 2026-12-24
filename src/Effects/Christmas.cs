@@ -54,6 +54,7 @@ namespace StreamTok.GtaV.Effects
         private static bool _enabled;
         private static bool _hats = true;
         private static bool _banner = true;
+        private static bool _street = true;
 
         // Estado en ejecución.
         private static int _nextWeather, _nextVehicles, _nextBlink, _nextHats;
@@ -79,6 +80,9 @@ namespace StreamTok.GtaV.Effects
         public static bool Enabled => _enabled;
         public static bool HatsOn => _hats;
         public static bool BannerOn => _banner;
+
+        /// <summary>Decoración dentro del mundo: calles cercanas, bordes de la pista y letreros flotantes.</summary>
+        public static bool StreetOn => _street;
 
         // ================================================================ arranque y estado
 
@@ -109,15 +113,16 @@ namespace StreamTok.GtaV.Effects
 
             try
             {
-                // Formato: "activo;gorros;cartel" con 0/1 (ej. "1;1;1").
+                // Formato: "activo;gorros;cartel;calles" con 0/1 (ej. "1;1;1;1"). Admite el formato viejo de 3 valores.
                 if (File.Exists(_file))
                 {
                     string[] p = File.ReadAllText(_file).Trim().Split(';');
                     _enabled = p.Length > 0 && p[0].Trim() == "1";
                     _hats = p.Length <= 1 || p[1].Trim() == "1";
                     _banner = p.Length <= 2 || p[2].Trim() == "1";
+                    _street = p.Length <= 3 || p[3].Trim() == "1";
                 }
-                _log($"Navidad: {(_enabled ? "ENCENDIDO" : "apagado")} (gorros: {(_hats ? "sí" : "no")}, cartel: {(_banner ? "sí" : "no")}).");
+                _log($"Navidad: {(_enabled ? "ENCENDIDO" : "apagado")} (gorros: {(_hats ? "sí" : "no")}, cartel: {(_banner ? "sí" : "no")}, calles: {(_street ? "sí" : "no")}).");
             }
             catch (Exception ex)
             {
@@ -167,13 +172,25 @@ namespace StreamTok.GtaV.Effects
             _log($"Navidad: cartel {(on ? "sí" : "no")}");
         }
 
+        public static void SetStreet(bool on)
+        {
+            _street = on;
+            Save();
+            _log($"Navidad: calles y pistas {(on ? "sí" : "no")}");
+            if (!on)
+            {
+                ChristmasWorld.Clear();
+                _signs.Clear();
+            }
+        }
+
         private static void Save()
         {
             try
             {
                 if (_file != null)
                 {
-                    File.WriteAllText(_file, (_enabled ? "1" : "0") + ";" + (_hats ? "1" : "0") + ";" + (_banner ? "1" : "0"));
+                    File.WriteAllText(_file, (_enabled ? "1" : "0") + ";" + (_hats ? "1" : "0") + ";" + (_banner ? "1" : "0") + ";" + (_street ? "1" : "0"));
                 }
             }
             catch (Exception ex)
@@ -185,7 +202,7 @@ namespace StreamTok.GtaV.Effects
         /// <summary>Al recargar el script o cerrar el juego: se quita todo lo puesto (el estado guardado no cambia).</summary>
         public static void Clear()
         {
-            if (!_enabled && _lit.Count == 0 && _hatEntries.Count == 0) return; // nada puesto: no se toca el clima de otros modos
+            if (!_enabled && _lit.Count == 0 && _hatEntries.Count == 0 && _signs.Count == 0) return; // nada puesto: no se toca el clima de otros modos
             try { Revert(); } catch { /* cerrando */ }
         }
 
@@ -206,6 +223,8 @@ namespace StreamTok.GtaV.Effects
             }
             _lit.Clear();
             ForceTracks(false);
+            ChristmasWorld.Clear();
+            _signs.Clear();
 
             // Que el juego retome su clima normal.
             Function.Call(Hash.CLEAR_WEATHER_TYPE_PERSIST);
@@ -242,6 +261,8 @@ namespace StreamTok.GtaV.Effects
                     BlinkLights();
                 }
             }
+
+            ChristmasWorld.Update(_street);
 
             if (_hats && now >= _nextHats)
             {
@@ -462,7 +483,9 @@ namespace StreamTok.GtaV.Effects
         /// <summary>Llamar cada frame: cartel "¡Feliz Navidad 2026!" con guirnalda de luces arriba de la pantalla.</summary>
         public static void Draw()
         {
-            if (!_enabled || !_banner) return;
+            if (!_enabled) return;
+            if (_street) DrawSigns();
+            if (!_banner) return;
 
             if (_bannerText == null)
             {
@@ -489,6 +512,63 @@ namespace StreamTok.GtaV.Effects
             _bannerText.Color = ((t / 700) & 1) == 0 ? Color.FromArgb(255, 235, 50, 60) : Color.FromArgb(255, 90, 235, 120);
             _bannerText.Position = new PointF(width / 2f, 18f);
             _bannerText.Draw();
+        }
+
+        // ================================================================ letreros flotantes en el mundo
+
+        private sealed class Sign
+        {
+            public object Owner;
+            public Vector3 Pos;
+        }
+
+        private static readonly List<Sign> _signs = new List<Sign>();
+        private static GTA.UI.TextElement _signText;
+
+        /// <summary>Un letrero "¡Feliz Navidad!" flotando en el mundo. <paramref name="owner"/> lo identifica para quitarlo después.</summary>
+        public static void AddSign(object owner, Vector3 pos)
+        {
+            _signs.Add(new Sign { Owner = owner, Pos = pos });
+        }
+
+        public static void RemoveSigns(object owner)
+        {
+            _signs.RemoveAll(x => ReferenceEquals(x.Owner, owner));
+        }
+
+        private static void DrawSigns()
+        {
+            if (_signs.Count == 0) return;
+
+            if (_signText == null)
+            {
+                _signText = new GTA.UI.TextElement("", PointF.Empty, 0.6f, Color.White, GTA.UI.Font.ChaletLondon, GTA.UI.Alignment.Center, true, true);
+            }
+
+            Vector3 cam = GameplayCamera.Position;
+            int t = Game.GameTime;
+            for (int i = 0; i < _signs.Count; i++)
+            {
+                Sign s = _signs[i];
+                float dist = s.Pos.DistanceTo(cam);
+                if (dist > 75f) continue;
+
+                PointF screen = GTA.UI.Screen.WorldToScreen(s.Pos);
+                if (screen.IsEmpty) continue;
+
+                // Si hay un edificio o el terreno de por medio, no se dibuja.
+                if (World.Raycast(cam, s.Pos, IntersectFlags.Map).DidHit) continue;
+
+                // Más lejos, más chico; a más de ~60 m se desvanece.
+                float scale = Math.Max(0.3f, Math.Min(0.95f, 24f / Math.Max(1f, dist)));
+                int alpha = dist < 55f ? 255 : (int)(255f * (75f - dist) / 20f);
+                bool red = (((t / 700) + i) & 1) == 0;
+                _signText.Scale = scale;
+                _signText.Caption = _text;
+                _signText.Color = red ? Color.FromArgb(alpha, 235, 50, 60) : Color.FromArgb(alpha, 90, 235, 120);
+                _signText.Position = screen;
+                _signText.Draw();
+            }
         }
 
         // ================================================================ utilidades

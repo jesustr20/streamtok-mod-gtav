@@ -254,6 +254,7 @@ namespace StreamTok.GtaV.Debug
                 var xmas = new Item { Title = "Navidad", IsOn = () => StreamTok.GtaV.Effects.Christmas.Enabled };
                 AddSwitch(xmas, byId, "christmas_mode", () => StreamTok.GtaV.Effects.Christmas.Enabled, null);
                 AddSwitch(xmas, byId, "christmas_hats", () => StreamTok.GtaV.Effects.Christmas.HatsOn, null);
+                AddSwitch(xmas, byId, "christmas_street", () => StreamTok.GtaV.Effects.Christmas.StreetOn, null);
                 AddSwitch(xmas, byId, "christmas_banner", () => StreamTok.GtaV.Effects.Christmas.BannerOn, null);
                 root.Children.Add(xmas);
             }

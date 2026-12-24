@@ -59,6 +59,7 @@ namespace StreamTok.GtaV.Actions
             ["player_kill"]         = new[] { Player, "kill", "Mata al jugador" },
             ["christmas_mode"]      = new[] { World, "christmas", "Modo Navidad: clima con nieve, cartel, gorros y autos con luces rojas y verdes" },
             ["christmas_hats"]      = new[] { World, "christmas", "Pone o quita los gorros navideños de la gente cercana" },
+            ["christmas_street"]    = new[] { World, "christmas", "Decoración navideña en las calles cercanas y los bordes de la pista: árboles, regalos, muñecos de nieve y letreros flotantes" },
             ["christmas_banner"]    = new[] { World, "christmas", "Muestra u oculta el cartel Feliz Navidad con guirnalda de luces" },
             ["player_invincible"]   = new[] { Player, "invincible", "Inmortalidad hasta que se desactive" },
             ["player_invisible"]    = new[] { Player, "invisible", "El jugador se vuelve invisible" },

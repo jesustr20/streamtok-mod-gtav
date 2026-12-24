@@ -16,6 +16,10 @@ namespace StreamTok.GtaV.Actions
                 new[] { ParamDef.Bool("enabled", true) },
                 ctx => Christmas.SetHats(ctx.Bool("enabled")));
 
+            yield return new ActionDef("christmas_street", "Navidad: calles y pistas", false,
+                new[] { ParamDef.Bool("enabled", true) },
+                ctx => Christmas.SetStreet(ctx.Bool("enabled")));
+
             yield return new ActionDef("christmas_banner", "Navidad: cartel", false,
                 new[] { ParamDef.Bool("enabled", true) },
                 ctx => Christmas.SetBanner(ctx.Bool("enabled")));
