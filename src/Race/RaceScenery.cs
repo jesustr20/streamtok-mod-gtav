@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using GTA;
 using GTA.Math;
 using GTA.Native;
+using StreamTok.GtaV.Effects;
 using StreamTok.GtaV.Entities;
 using StreamTok.GtaV.Modes;
 
@@ -60,6 +61,7 @@ namespace StreamTok.GtaV.Race
         private readonly string _arch;
         private readonly int _perSectionPeds;
         private readonly int _maxBuilt;
+        private readonly bool _xmas; // Modo Navidad: adornos a los lados de la pista
 
         public RaceScenery(EntityTracker tracker, Random rng, Action<string> log, RaceSettings cfg, RaceTrack track)
         {
@@ -78,6 +80,14 @@ namespace StreamTok.GtaV.Race
             // Se piden una sola vez; se sueltan en Dispose.
             if (_barrier != null) Want(_barrier);
             if (_arch != null) Want(_arch);
+            if (Christmas.Enabled && Christmas.StreetOn)
+            {
+                foreach (string name in ChristmasWorld.AllModels())
+                {
+                    Want(name);
+                    _xmas = true;
+                }
+            }
             if (cfg.CrowdMax > 0)
             {
                 foreach (string p in PedModels) Want(p);
@@ -178,6 +188,7 @@ namespace StreamTok.GtaV.Race
                 Destroy(s);
             }
             _sections.Clear();
+            Christmas.RemoveSigns(this);
             foreach (Model m in _loaded)
             {
                 m.MarkAsNoLongerNeeded();
@@ -209,7 +220,10 @@ namespace StreamTok.GtaV.Race
                 Vector3 p = _track.PositionAt(0f);
                 float h = Heading(_track.TangentAt(0f)) + _cfg.ArchTurn;
                 s.Pending.Enqueue(() => MakeProp(s, _arch, Ground(p), h));
+                if (_xmas) Christmas.AddSign(this, Ground(p) + new Vector3(0f, 0f, 9f)); // "¡Feliz Navidad!" sobre el arco de salida
             }
+
+            if (_xmas) PlanChristmas(s);
 
             float offset = _cfg.SceneryOffset;
             int pedBudget = _perSectionPeds + (s.Start ? 6 : 0);
@@ -247,6 +261,44 @@ namespace StreamTok.GtaV.Race
         }
 
         private bool CrowdMaxOk() => _cfg.CrowdMax > 0;
+
+        /// <summary>Navidad: árboles, regalos y muñecos de nieve detrás de las vallas, cada pocos metros.</summary>
+        private void PlanChristmas(Section s)
+        {
+            for (float k = -HalfLength; k <= HalfLength; k += 6f)
+            {
+                float d = s.Dist + k;
+                if (s.Start && Math.Abs(k) < 8f) continue; // despejado bajo el arco
+
+                Vector3 center = _track.PositionAt(d);
+                Vector3 tan = _track.TangentAt(d);
+                Vector3 left = new Vector3(-tan.Y, tan.X, 0f);
+                if (left.Length() > 0.001f) left.Normalize();
+
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    string model = ChristmasWorld.PickModel(_rng);
+                    if (model == null) return;
+                    Vector3 pos = center + left * (side * (_cfg.SceneryOffset + 5f + (float)_rng.NextDouble() * 2f));
+                    float heading = (float)(_rng.NextDouble() * 360.0);
+                    s.Pending.Enqueue(() => MakeDecor(s, model, Ground(pos), heading));
+                }
+            }
+        }
+
+        /// <summary>Un adorno: como MakeProp, pero sin colisión (no estorba a los autos).</summary>
+        private void MakeDecor(Section s, string name, Vector3 pos, float heading)
+        {
+            if (!s.Built) return;
+            if (!_models.TryGetValue(name, out Model m)) return;
+            if (!m.IsLoaded) { m.Request(); s.Pending.Enqueue(() => MakeDecor(s, name, pos, heading)); return; }
+
+            Prop prop = World.CreateProp(m, pos, new Vector3(0f, 0f, heading), false, true);
+            if (prop == null) return;
+            prop.IsPositionFrozen = true;
+            Function.Call(Hash.SET_ENTITY_COLLISION, prop.Handle, false, false);
+            Register(s, prop);
+        }
 
         private void MakeProp(Section s, string name, Vector3 pos, float heading)
         {

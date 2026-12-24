@@ -38,6 +38,7 @@ namespace StreamTok.GtaV
     ///   AllowRecording=false   (true = herramientas del creador: grabar pistas y verlas)
     ///   [Christmas]         (Modo Navidad: se enciende desde el menú F7 > Navidad)
     ///   Text=¡Feliz Navidad 2026!  HatModels=modelo1,modelo2 (gorros a probar, el primero que exista)  HatOffset=0.12,0,0  HatRotation=0,-90,90  HatRadius=70  MaxHats=30
+    ///   DecorMax=60  DecorRadius=130 (adornos en las calles cercanas: árboles, regalos, muñecos de nieve; letreros flotantes)
     ///   Lights=true (neón rojo/verde en los autos)  HatFallbackCone=false (true = un cono de prueba si no hay gorro)  KeepWeather=true (vuelve a poner la nieve cada minuto)
     ///   [Debug]
     ///   MenuEnabled=false   (true = agrega al menú F7 la lista de acciones sueltas y la prueba de estrés)
@@ -96,6 +97,7 @@ namespace StreamTok.GtaV
                 Setting("Christmas", "Lights", true),
                 Setting("Christmas", "HatFallbackCone", false),
                 Setting("Christmas", "KeepWeather", true));
+            ChristmasWorld.Init(Log, rng, Setting("Christmas", "DecorMax", 60), Setting("Christmas", "DecorRadius", 130f));
             var parkour = new ParkourMode(tracker, Log, BaseDirectory);
             var race = new RaceMode(tracker, rng, Log, BaseDirectory, new RaceSettings
             {
