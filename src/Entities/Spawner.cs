@@ -59,6 +59,10 @@ namespace StreamTok.GtaV.Entities
                 {
                     vehicle.PlaceOnGround();
                 }
+                if (StreamTok.GtaV.Effects.Christmas.Enabled)
+                {
+                    StreamTok.GtaV.Effects.Christmas.PaintVehicle(vehicle);
+                }
                 return vehicle;
             }
             finally

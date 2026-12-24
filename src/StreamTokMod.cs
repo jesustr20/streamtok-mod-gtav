@@ -36,6 +36,9 @@ namespace StreamTok.GtaV
     ///   BaseKmh=120  Laps=3  BoostPerStack=0.20  MaxStacks=6  BoostSeconds=7  DriftLevel=1 (derrape suave solo en curvas cerradas; 0 = sin derrape, hasta 3)  Parade=false (true = desfile antes del 3-2-1)  GridColumns=4  GridLaneWidth=3.4  RoadHalfWidth=4.5  BotPowers=true
     ///   GhostAlpha=255  CleanupSeconds=12  FinishGraceSeconds=30
     ///   AllowRecording=false   (true = herramientas del creador: grabar pistas y verlas)
+    ///   [Christmas]         (Modo Navidad: se enciende desde el menú F7 > Navidad)
+    ///   Text=¡Feliz Navidad 2026!  HatModels=modelo1,modelo2 (gorros a probar, el primero que exista)  HatOffset=0.12,0,0  HatRotation=0,-90,90  HatRadius=70  MaxHats=30
+    ///   Lights=true (neón rojo/verde en los autos)  HatFallbackCone=false (true = un cono de prueba si no hay gorro)  KeepWeather=true (vuelve a poner la nieve cada minuto)
     ///   [Debug]
     ///   MenuEnabled=false   (true = agrega al menú F7 la lista de acciones sueltas y la prueba de estrés)
     ///   TestNameTag=Viewer de prueba
@@ -83,6 +86,16 @@ namespace StreamTok.GtaV
             StreamTok.GtaV.Entities.PlayerHealth.Init(BaseDirectory, Log);
             VehicleActions.MountainAirPercent = Setting("Chiliad", "MountainAirPercent", 10);
             VehicleActions.MountainRadius = Setting("Chiliad", "MountainRadius", 1800f);
+            Christmas.Init(BaseDirectory, Log, rng,
+                Setting("Christmas", "Text", "¡Feliz Navidad 2026!"),
+                Setting("Christmas", "HatModels", "prop_xmas_hat,prop_santa_hat,p_santa_hat_s,prop_cs_santa_hat,prop_hat_santa,p_xmas_hat_s"),
+                Setting("Christmas", "HatOffset", "0.12,0,0"),
+                Setting("Christmas", "HatRotation", "0,-90,90"),
+                Setting("Christmas", "HatRadius", 70f),
+                Setting("Christmas", "MaxHats", 30),
+                Setting("Christmas", "Lights", true),
+                Setting("Christmas", "HatFallbackCone", false),
+                Setting("Christmas", "KeepWeather", true));
             var parkour = new ParkourMode(tracker, Log, BaseDirectory);
             var race = new RaceMode(tracker, rng, Log, BaseDirectory, new RaceSettings
             {
@@ -237,6 +250,8 @@ namespace StreamTok.GtaV
             Safe("Láser", StreamTok.GtaV.Entities.LaserGuard.Update);
             Safe("Vida", StreamTok.GtaV.Entities.PlayerHealth.Update);
             Safe("Vida (barra)", StreamTok.GtaV.Entities.PlayerHealth.Draw);
+            Safe("Navidad", Christmas.Update);
+            Safe("Navidad (cartel)", Christmas.Draw);
             Safe("Personajes", _services.Characters.Update);
             Safe("Efectos", _services.Effects.Update);
             Safe("Chiliad", _services.Chiliad.Update);
@@ -319,6 +334,7 @@ namespace StreamTok.GtaV
             _services.Parkour.Stop(quiet: true);
             _services.Race.Clear();
             _services.Effects.EndAll();
+            Christmas.Clear();
             PlayerTransform.RestoreNow(); // no habrá más frames: sin pasos
 
             // Con todos los efectos apagados, el jugador tiene que quedar visible.
