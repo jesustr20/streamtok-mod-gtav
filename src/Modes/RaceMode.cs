@@ -1568,7 +1568,10 @@ namespace StreamTok.GtaV.Modes
 
             v.IsEngineRunning = true;
             v.IsInvincible = true;
-            Function.Call(Hash.SET_VEHICLE_COLOURS, v.Handle, _rng.Next(0, 160), _rng.Next(0, 160));
+            if (!StreamTok.GtaV.Effects.Christmas.Enabled) // en Navidad ya salió pintado de rojo, verde o blanco (Spawner)
+            {
+                Function.Call(Hash.SET_VEHICLE_COLOURS, v.Handle, _rng.Next(0, 160), _rng.Next(0, 160));
+            }
             if (_cfg.GhostAlpha < 255) Function.Call(Hash.SET_ENTITY_ALPHA, v.Handle, _cfg.GhostAlpha, false);
 
             // Atraviesa a los demás pilotos desde el primer instante.

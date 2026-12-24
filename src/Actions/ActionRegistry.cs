@@ -40,6 +40,7 @@ namespace StreamTok.GtaV.Actions
                 .Concat(ArenaActions.All(arenaCharacterIds))
                 .Concat(ParkourActions.All(parkourCourses))
                 .Concat(RaceActions.All(raceTracks, raceAllowRecording))
+                .Concat(ChristmasActions.All())
                 .Concat(CharacterActions.All(characters)));
     }
 }
