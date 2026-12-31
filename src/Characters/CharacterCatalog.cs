@@ -50,7 +50,14 @@ namespace StreamTok.GtaV.Characters
         {
             "super_strength", "tank", "gunslinger", "aura",   // v0.7
             "energy_blast", "flight", "dodge", "speed",        // v0.8
+            "gift_bombs", "santa",                             // Navidad: lanza regalos que explotan; gorro y bolsa de Papá Noel
         };
+
+        /// <summary>
+        /// Modelos de Papá Noel (add-on peds que instaló el streamer), del ini [Christmas] SantaModels. Se prueba el primero que exista;
+        /// si ninguno está instalado, se usa un señor gordo del juego base con su gorro y su bolsa.
+        /// </summary>
+        public static string[] SantaModels = new string[0];
 
         /// <summary>Habilidades planeadas: se aceptan en el JSON pero aún no hacen nada.</summary>
         public static readonly string[] Planned = { };
@@ -111,6 +118,8 @@ namespace StreamTok.GtaV.Characters
                 parsed = Parse(DefaultJson, log);
             }
 
+            AddSantas(parsed, validateModels, log);
+
             var valid = new List<CharacterDef>();
             foreach (CharacterDef c in parsed)
             {
@@ -133,6 +142,58 @@ namespace StreamTok.GtaV.Characters
 
             log($"Personajes: {valid.Count} disponibles ({string.Join(", ", valid.Select(v => v.Id))}).");
             return valid;
+        }
+
+        /// <summary>
+        /// Los Papá Noel armados vienen incluidos (no hace falta el JSON): si el JSON ya define un personaje con el mismo id,
+        /// ese manda y se puede cambiar a gusto.
+        /// </summary>
+        private static void AddSantas(List<CharacterDef> parsed, bool validate, Action<string> log)
+        {
+            string model = null;
+            var candidates = new List<string>(SantaModels);
+            candidates.Add("a_m_m_genfat_01");
+            candidates.Add("a_m_m_genfat_02");
+            foreach (string name in candidates)
+            {
+                if (string.IsNullOrWhiteSpace(name)) continue;
+                if (!validate)
+                {
+                    model = name.Trim();
+                    break;
+                }
+                var m = new Model(name.Trim());
+                if (m.IsInCdImage && m.IsPed)
+                {
+                    model = name.Trim();
+                    break;
+                }
+            }
+            if (model == null) return;
+            log($"Personajes: los Papa Noel usan el modelo '{model}'.");
+
+            var santas = new[]
+            {
+                new CharacterDef
+                {
+                    Id = "papa_noel", Name = "Papá Noel armado", Model = model, Health = 1500, Weapon = "firework",
+                    Abilities = new HashSet<string> { "santa", "gunslinger", "aura" }, AuraColor = Color.FromArgb(255, 230, 40, 40),
+                },
+                new CharacterDef
+                {
+                    Id = "papa_noel_misiles", Name = "Papá Noel regalo-misil", Model = model, Health = 3000, Weapon = "homing",
+                    Abilities = new HashSet<string> { "santa", "tank", "gift_bombs", "aura" }, AuraColor = Color.FromArgb(255, 40, 200, 80),
+                },
+                new CharacterDef
+                {
+                    Id = "papa_noel_dulce", Name = "Papá Noel bastón de caramelo", Model = model, Health = 2500, Weapon = "candy_cane",
+                    Abilities = new HashSet<string> { "santa", "super_strength", "aura" }, AuraColor = Color.Gold,
+                },
+            };
+            foreach (CharacterDef s in santas)
+            {
+                if (!parsed.Any(p => string.Equals(p.Id, s.Id, StringComparison.OrdinalIgnoreCase))) parsed.Add(s);
+            }
         }
 
         private static List<CharacterDef> Parse(string json, Action<string> log)

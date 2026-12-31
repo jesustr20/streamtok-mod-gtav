@@ -27,7 +27,7 @@ Un personaje es **modelo + habilidades**. Se definen en `scripts\StreamTok.Chara
 | `name` | Nombre visible (barra de jefe, menú) |
 | `model` | **Nombre interno** del modelo: de GTA o de un add-on ped instalado |
 | `health` | Vida (100 a 100000) |
-| `weapon` | `none`, `pistol`, `smg`, `rifle`, `mg`, `sniper`, `rpg`, `bat`, `knife` |
+| `weapon` | `none`, `pistol`, `smg`, `rifle`, `mg`, `sniper`, `rpg`, `bat`, `knife`. Navideñas: `candy_cane` (bastón de caramelo), `snowball`, `firework` (fuegos artificiales), `homing` (misil teledirigido), `flare` |
 | `abilities` | Lista combinable (ver abajo) |
 | `auraColor` | `gold`, `blue`, `red`, `green`, `purple`, `white` o `#RRGGBB` |
 | `energyColor` | Color del ki y del Kamehameha (opcional; si falta, usa `auraColor`) |
@@ -45,6 +45,8 @@ Un personaje es **modelo + habilidades**. Se definen en `scripts\StreamTok.Chara
 | `flight` | Cada tanto se eleva, vuela en círculos sobre el objetivo lanzando ki y baja a pelear | ✅ v0.8 |
 | `dodge` | Al recibir daño, a veces lo esquiva: aparece de golpe unos metros al costado, dejando una imagen residual (Ultra Instinto) | ✅ v0.8 |
 | `speed` | Súper velocidad hacia el objetivo, con estela de su color | ✅ v0.8 |
+| `gift_bombs` | Lanza cajas de regalo en arco hacia su objetivo; explotan a los ~1,3 s | ✅ v0.16 |
+| `santa` | Se viste de Papá Noel: gorro y bolsa de regalos a la espalda (si hay modelos en tu versión del juego) | ✅ v0.16 |
 
 ## Acciones
 
@@ -69,3 +71,14 @@ con el nombre visible del personaje), para enlazarla directo a una donación. Ad
    encontró, si el JSON tiene un error o si alguna habilidad no existe.
 
 Los modelos de terceros los instala cada streamer en su PC; StreamTok no los incluye ni distribuye.
+
+## Papá Noel (Navidad)
+
+El mod trae tres Papá Noel ya definidos (no hace falta tocar el JSON; si defines uno con el mismo `id`, el tuyo manda):
+`papa_noel` (armado con fuegos artificiales), `papa_noel_misiles` (blindado, misiles teledirigidos y regalos bomba) y
+`papa_noel_dulce` (súper fuerza con bastón de caramelo). Cada uno tiene su acción `character_<id>`.
+
+Modelo: el juego base no trae ningún Papá Noel. Instala un add-on ped de Papá Noel y pon su nombre interno en el ini:
+`[Christmas] SantaModels=nombre1,nombre2`. Sin ninguno instalado se usa un señor gordo del juego (`a_m_m_genfat_01`) con gorro y bolsa.
+Posición de la bolsa: `[Christmas] SackOffset` y `SackRotation`.
+

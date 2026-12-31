@@ -66,6 +66,8 @@ namespace StreamTok.GtaV.Actions
                 ["flight"] = "Vuela",
                 ["dodge"] = "Esquiva",
                 ["speed"] = "Súper velocidad",
+                ["gift_bombs"] = "Regalos bomba",
+                ["santa"] = "Papá Noel",
             };
             var parts = def.Abilities.Where(names.ContainsKey).Select(a => names[a]).ToList();
             return parts.Count > 0 ? string.Join(" · ", parts) : "Personaje especial";
@@ -84,7 +86,7 @@ namespace StreamTok.GtaV.Actions
 
                 Ped ped = Spawner.SpawnPed(def.Model, Spawner.NearPlayer(ctx.Rng, hostile ? 4f : 2f, hostile ? 8f : 3.5f));
 
-                if (GameData.Weapons.TryGetValue(def.Weapon, out WeaponHash weapon))
+                if (GameData.TryWeapon(def.Weapon, out WeaponHash weapon))
                 {
                     ped.Weapons.Give(weapon, 9999, true, true);
                 }

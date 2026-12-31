@@ -56,6 +56,23 @@ namespace StreamTok.GtaV.Actions
             ["ray_minigun"] = (WeaponHash)0xB62D1F67,
         };
 
+        /// <summary>
+        /// Armas navideñas, solo para los personajes (no aparecen en las acciones de armas del jugador).
+        /// Se usan por hash por si el paquete de SHVDN no las trae: bastón de caramelo, bola de nieve,
+        /// lanzador de fuegos artificiales, lanzamisiles teledirigido y pistola de bengalas.
+        /// </summary>
+        public static readonly Dictionary<string, WeaponHash> XmasWeapons = new Dictionary<string, WeaponHash>
+        {
+            ["candy_cane"] = (WeaponHash)0x6589186A,
+            ["snowball"] = (WeaponHash)0x0787F0BB,
+            ["firework"] = (WeaponHash)0x7F7497E5,
+            ["homing"] = (WeaponHash)0x63AB0442,
+            ["flare"] = (WeaponHash)0x47757124,
+        };
+
+        public static bool TryWeapon(string name, out WeaponHash hash) =>
+            Weapons.TryGetValue(name ?? "", out hash) || XmasWeapons.TryGetValue(name ?? "", out hash);
+
         public static readonly Dictionary<string, string> Weather = new Dictionary<string, string>
         {
             ["extrasunny"] = "EXTRASUNNY",
