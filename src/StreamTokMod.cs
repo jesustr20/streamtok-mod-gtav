@@ -37,7 +37,8 @@ namespace StreamTok.GtaV
     ///   GhostAlpha=255  CleanupSeconds=12  FinishGraceSeconds=30
     ///   AllowRecording=false   (true = herramientas del creador: grabar pistas y verlas)
     ///   [Christmas]         (Modo Navidad: se enciende desde el menú F7 > Navidad)
-    ///   Text=¡Feliz Navidad 2026!  HatModels=modelo1,modelo2 (gorros a probar, el primero que exista)  HatOffset=0.12,0,0  HatRotation=0,-90,90  HatRadius=70  MaxHats=30
+    ///   Text=¡Feliz Año Nuevo 2027!  HatModels=modelo1,modelo2 (gorros a probar, el primero que exista)  HatOffset=0.12,0,0  HatRotation=0,-90,90  HatRadius=70  MaxHats=30
+    ///   SantaModels=nombre1,nombre2 (add-on peds de Papá Noel que instalaste; si no hay, un señor gordo del juego)  SackOffset=0,-0.18,0  SackRotation=0,90,0 (bolsa de regalos a la espalda)
     ///   DecorMax=60  DecorRadius=130 (adornos en las calles cercanas: árboles, regalos, muñecos de nieve; letreros flotantes)
     ///   Lights=true (neón rojo/verde en los autos)  HatFallbackCone=false (true = un cono de prueba si no hay gorro)  KeepWeather=true (vuelve a poner la nieve cada minuto)
     ///   [Debug]
@@ -79,6 +80,7 @@ namespace StreamTok.GtaV
             Log($"Constructor ejecutado: SHVDN instanció StreamTokMod v{ModVersion}.");
 
             PlayerTransform.Log = Log;
+            CharacterCatalog.SantaModels = Setting("Christmas", "SantaModels", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
             IReadOnlyList<CharacterDef> characters = CharacterCatalog.Load(BaseDirectory, Log);
             var rng = new Random();
             var tracker = new EntityTracker(Setting("Limits", "MaxSpawnedPeds", 100), Setting("Limits", "MaxSpawnedVehicles", 20));
@@ -88,7 +90,7 @@ namespace StreamTok.GtaV
             VehicleActions.MountainAirPercent = Setting("Chiliad", "MountainAirPercent", 10);
             VehicleActions.MountainRadius = Setting("Chiliad", "MountainRadius", 1800f);
             Christmas.Init(BaseDirectory, Log, rng,
-                Setting("Christmas", "Text", "¡Feliz Navidad 2026!"),
+                Setting("Christmas", "Text", "¡Feliz Año Nuevo 2027!"),
                 Setting("Christmas", "HatModels", "prop_xmas_hat,prop_santa_hat,p_santa_hat_s,prop_cs_santa_hat,prop_hat_santa,p_xmas_hat_s"),
                 Setting("Christmas", "HatOffset", "0.12,0,0"),
                 Setting("Christmas", "HatRotation", "0,-90,90"),
@@ -97,6 +99,7 @@ namespace StreamTok.GtaV
                 Setting("Christmas", "Lights", true),
                 Setting("Christmas", "HatFallbackCone", false),
                 Setting("Christmas", "KeepWeather", true));
+            Christmas.ConfigureSanta(Setting("Christmas", "SackOffset", "0,-0.18,0"), Setting("Christmas", "SackRotation", "0,90,0"));
             ChristmasWorld.Init(Log, rng, Setting("Christmas", "DecorMax", 60), Setting("Christmas", "DecorRadius", 130f));
             var parkour = new ParkourMode(tracker, Log, BaseDirectory);
             var race = new RaceMode(tracker, rng, Log, BaseDirectory, new RaceSettings
@@ -253,6 +256,7 @@ namespace StreamTok.GtaV
             Safe("Vida", StreamTok.GtaV.Entities.PlayerHealth.Update);
             Safe("Vida (barra)", StreamTok.GtaV.Entities.PlayerHealth.Draw);
             Safe("Navidad", Christmas.Update);
+            Safe("Papa Noel", Christmas.UpdateSantas);
             Safe("Navidad (cartel)", Christmas.Draw);
             Safe("Personajes", _services.Characters.Update);
             Safe("Efectos", _services.Effects.Update);

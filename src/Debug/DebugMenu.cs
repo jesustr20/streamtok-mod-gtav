@@ -255,6 +255,10 @@ namespace StreamTok.GtaV.Debug
                 AddSwitch(xmas, byId, "christmas_mode", () => StreamTok.GtaV.Effects.Christmas.Enabled, null);
                 AddSwitch(xmas, byId, "christmas_hats", () => StreamTok.GtaV.Effects.Christmas.HatsOn, null);
                 AddSwitch(xmas, byId, "christmas_street", () => StreamTok.GtaV.Effects.Christmas.StreetOn, null);
+                foreach (string id in new[] { "character_papa_noel", "character_papa_noel_misiles", "character_papa_noel_dulce" })
+                {
+                    if (byId.TryGetValue(id, out ActionDef santa)) xmas.Children.Add(new Item { Action = santa });
+                }
                 AddSwitch(xmas, byId, "christmas_banner", () => StreamTok.GtaV.Effects.Christmas.BannerOn, null);
                 root.Children.Add(xmas);
             }

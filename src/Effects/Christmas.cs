@@ -14,7 +14,7 @@ namespace StreamTok.GtaV.Effects
     /// en StreamTok.Christmas.txt (carpeta scripts). Todo lo demás del mod funciona igual: solo cambia el estilo.
     ///
     ///  - Clima navideño con nieve, y huellas en la nieve.
-    ///  - Cartel "¡Feliz Navidad 2026!" arriba de la pantalla, con guirnalda de luces.
+    ///  - Cartel "¡Feliz Año Nuevo 2027!" arriba de la pantalla, con guirnalda de luces.
     ///  - Gorros navideños pegados a la cabeza de las personas cercanas (jugador, pilotos, peatones).
     ///  - Autos con neón rojo y verde que parpadea, humo de las llantas navideño y pintura roja/verde/blanca
     ///    en los vehículos que genera el mod (incluidos los de la carrera).
@@ -40,7 +40,7 @@ namespace StreamTok.GtaV.Effects
         private static Random _rng = new Random();
 
         // Ajustes (del .ini).
-        private static string _text = "¡Feliz Navidad 2026!";
+        private static string _text = "¡Feliz Año Nuevo 2027!";
         private static string[] _hatModels = new string[0];
         private static Vector3 _hatPos = new Vector3(0.12f, 0f, 0f);
         private static Vector3 _hatRot = new Vector3(0f, -90f, 90f);
@@ -202,6 +202,8 @@ namespace StreamTok.GtaV.Effects
         /// <summary>Al recargar el script o cerrar el juego: se quita todo lo puesto (el estado guardado no cambia).</summary>
         public static void Clear()
         {
+            foreach (Dress d in _dressed) DeleteDress(d);
+            _dressed.Clear();
             if (!_enabled && _lit.Count == 0 && _hatEntries.Count == 0 && _signs.Count == 0) return; // nada puesto: no se toca el clima de otros modos
             try { Revert(); } catch { /* cerrando */ }
         }
@@ -440,7 +442,7 @@ namespace StreamTok.GtaV.Effects
             foreach (Ped p in World.GetNearbyPeds(player, _hatRadius))
             {
                 if (_hatEntries.Count >= _maxHats) break;
-                if (p == null || !p.Exists() || p.IsDead || !p.IsHuman) continue;
+                if (p == null || !p.Exists() || p.IsDead || !p.IsHuman || IsDressed(p)) continue;
                 GiveHat(p, false, false);
             }
         }
@@ -480,7 +482,7 @@ namespace StreamTok.GtaV.Effects
 
         // ================================================================ cartel
 
-        /// <summary>Llamar cada frame: cartel "¡Feliz Navidad 2026!" con guirnalda de luces arriba de la pantalla.</summary>
+        /// <summary>Llamar cada frame: cartel "¡Feliz Año Nuevo 2027!" con guirnalda de luces arriba de la pantalla.</summary>
         public static void Draw()
         {
             if (!_enabled) return;
@@ -512,6 +514,98 @@ namespace StreamTok.GtaV.Effects
             _bannerText.Color = ((t / 700) & 1) == 0 ? Color.FromArgb(255, 235, 50, 60) : Color.FromArgb(255, 90, 235, 120);
             _bannerText.Position = new PointF(width / 2f, 18f);
             _bannerText.Draw();
+        }
+
+        // ================================================================ Papá Noel (personajes con la habilidad "santa")
+
+        private const string SackModel = "p_para_bag_xmas_s";
+        private static Vector3 _sackPos = new Vector3(0f, -0.18f, 0f);
+        private static Vector3 _sackRot = new Vector3(0f, 90f, 0f);
+
+        private sealed class Dress
+        {
+            public Ped Ped;
+            public readonly List<Prop> Props = new List<Prop>();
+        }
+
+        private static readonly List<Dress> _dressed = new List<Dress>();
+
+        /// <summary>Posición de la bolsa de regalos en la espalda (del .ini). El gorro usa la misma posición que el resto de gorros.</summary>
+        public static void ConfigureSanta(string sackOffset, string sackRotation)
+        {
+            _sackPos = ParseVector(sackOffset, _sackPos);
+            _sackRot = ParseVector(sackRotation, _sackRot);
+        }
+
+        /// <summary>
+        /// Le pone a un Papá Noel su gorro y su bolsa de regalos a la espalda. Devuelve true cuando terminó
+        /// (también si no hay modelo de gorro o de bolsa en esta versión del juego); false = los modelos cargan, reintentar.
+        /// Funciona con el Modo Navidad apagado.
+        /// </summary>
+        public static bool TryDressSanta(Ped ped)
+        {
+            if (ped == null || !ped.Exists()) return true;
+
+            bool hat = ResolveHatModel();
+            var sack = new Model(SackModel);
+            bool bag = sack.IsInCdImage && sack.IsValid;
+
+            if (hat) _hatModel.Request();
+            if (bag) sack.Request();
+            if ((hat && !_hatModel.IsLoaded) || (bag && !sack.IsLoaded)) return false;
+
+            var dress = new Dress { Ped = ped };
+            if (hat)
+            {
+                Prop p = World.CreateProp(_hatModel, ped.Position + new Vector3(0f, 0f, 1f), Vector3.Zero, false, false);
+                if (p != null)
+                {
+                    Function.Call(Hash.SET_ENTITY_COLLISION, p.Handle, false, false);
+                    p.AttachTo(ped.Bones[Bone.SkelHead], _hatPos, _hatRot);
+                    dress.Props.Add(p);
+                }
+            }
+            if (bag)
+            {
+                Prop p = World.CreateProp(sack, ped.Position + new Vector3(0f, 0f, 1f), Vector3.Zero, false, false);
+                if (p != null)
+                {
+                    Function.Call(Hash.SET_ENTITY_COLLISION, p.Handle, false, false);
+                    p.AttachTo(ped.Bones[Bone.SkelSpine3], _sackPos, _sackRot);
+                    dress.Props.Add(p);
+                }
+            }
+            _dressed.Add(dress);
+            return true;
+        }
+
+        private static bool IsDressed(Ped ped)
+        {
+            foreach (Dress d in _dressed)
+            {
+                if (d.Ped == ped) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Llamar cada frame: quita el gorro y la bolsa de los Papá Noel que ya no existen.</summary>
+        public static void UpdateSantas()
+        {
+            for (int i = _dressed.Count - 1; i >= 0; i--)
+            {
+                Dress d = _dressed[i];
+                if (d.Ped != null && d.Ped.Exists() && !d.Ped.IsDead) continue;
+                DeleteDress(d);
+                _dressed.RemoveAt(i);
+            }
+        }
+
+        private static void DeleteDress(Dress d)
+        {
+            foreach (Prop p in d.Props)
+            {
+                try { if (p != null && p.Exists()) p.Delete(); } catch { /* ya no existe */ }
+            }
         }
 
         // ================================================================ letreros flotantes en el mundo

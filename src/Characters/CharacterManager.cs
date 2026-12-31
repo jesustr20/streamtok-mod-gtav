@@ -48,6 +48,9 @@ namespace StreamTok.GtaV.Characters
         private readonly List<Active> _active = new List<Active>();
         private readonly List<Projectile> _projectiles = new List<Projectile>();
         private readonly List<Afterimage> _afterimages = new List<Afterimage>();
+        private readonly List<Gift> _gifts = new List<Gift>();
+        private static string _giftModel;
+        private static bool _giftResolved;
 
         // Creados recién al primer uso (no al construir la clase): así el exportador de catálogo
         // (tools/catalog-export) puede instanciar CharacterManager sin GTA V abierto — estos
@@ -103,6 +106,7 @@ namespace StreamTok.GtaV.Characters
                 NextKi = now + 2000 + _rng.Next(2000),
                 NextKame = now + 6000 + _rng.Next(4000),
                 NextFlight = now + 5000 + _rng.Next(5000),
+                NextGift = now + 2500 + _rng.Next(2500),
             });
         }
 
@@ -202,6 +206,8 @@ namespace StreamTok.GtaV.Characters
                     Function.Call(Hash.SET_PED_MOVE_RATE_OVERRIDE, a.Ped, 0.8f); // camina pesado
                 }
 
+                if (a.Def.Has("santa") && !a.Dressed) a.Dressed = Christmas.TryDressSanta(a.Ped);
+                if (a.Def.Has("gift_bombs")) GiftBombs(a, target, now);
                 if (a.Def.Has("dodge")) Dodge(a, target ?? player, now);
                 if (a.Def.Has("speed")) Speed(a, target, now);
                 if (a.Def.Has("flight")) Flight(a, target, now);
@@ -231,6 +237,87 @@ namespace StreamTok.GtaV.Characters
 
             UpdateProjectiles(player, now, dt);
             DrawAfterimages(now);
+            UpdateGifts(now);
+        }
+
+        // ================================================================ gift_bombs (Navidad)
+
+        private sealed class Gift
+        {
+            public Prop Prop;
+            public int DetonateAt;
+        }
+
+        /// <summary>Caja de regalo que se puede lanzar: la de Navidad si existe en esta versión del juego, si no una caja cualquiera.</summary>
+        private static string GiftModel()
+        {
+            if (_giftResolved) return _giftModel;
+            _giftResolved = true;
+            foreach (string name in new[] { "xm3_prop_xm3_present_01a", "prop_cs_box_clothes", "prop_box_wood05a" })
+            {
+                var m = new Model(name);
+                if (m.IsInCdImage && m.IsValid)
+                {
+                    _giftModel = name;
+                    break;
+                }
+            }
+            return _giftModel;
+        }
+
+        /// <summary>Cada pocos segundos lanza un regalo en arco hacia su objetivo; explota a los ~1,3 s, caiga donde caiga.</summary>
+        private void GiftBombs(Active a, Ped target, int now)
+        {
+            if (target == null || !target.Exists() || now < a.NextGift) return;
+
+            float distance = a.Ped.Position.DistanceTo(target.Position);
+            if (distance < 8f || distance > 45f)
+            {
+                a.NextGift = now + 800;
+                return;
+            }
+
+            string name = GiftModel();
+            if (name == null) return;
+            var model = new Model(name);
+            model.Request();
+            if (!model.IsLoaded)
+            {
+                a.NextGift = now + 300;
+                return;
+            }
+
+            a.NextGift = now + 3500 + _rng.Next(3000);
+
+            Vector3 from = a.Ped.Position + new Vector3(0f, 0f, 1.6f);
+            Vector3 to = target.Position + new Vector3(0f, 0f, 0.5f);
+            Prop gift = World.CreateProp(model, from, Vector3.Zero, true, false);
+            if (gift == null) return;
+
+            // Tiro en arco: llega al objetivo en ~1,2 s (la gravedad baja 9,81 m/s², se compensa con la velocidad vertical).
+            const float Flight = 1.2f;
+            Vector3 d = to - from;
+            gift.Velocity = new Vector3(d.X / Flight, d.Y / Flight, d.Z / Flight + 0.5f * 9.81f * Flight);
+            _gifts.Add(new Gift { Prop = gift, DetonateAt = now + 1300 });
+        }
+
+        private void UpdateGifts(int now)
+        {
+            for (int i = _gifts.Count - 1; i >= 0; i--)
+            {
+                Gift g = _gifts[i];
+                if (g.Prop == null || !g.Prop.Exists())
+                {
+                    _gifts.RemoveAt(i);
+                    continue;
+                }
+                if (now < g.DetonateAt) continue;
+
+                Vector3 p = g.Prop.Position;
+                Function.Call(Hash.ADD_EXPLOSION, p.X, p.Y, p.Z, 0, 1.0f, true, false, 0.4f, false);
+                EntityTracker.SafeDelete(g.Prop);
+                _gifts.RemoveAt(i);
+            }
         }
 
         public void Clear()
@@ -242,6 +329,8 @@ namespace StreamTok.GtaV.Characters
             _active.Clear();
             _projectiles.Clear();
             _afterimages.Clear();
+            foreach (Gift g in _gifts) EntityTracker.SafeDelete(g.Prop);
+            _gifts.Clear();
         }
 
         // ================================================================ objetivo
@@ -723,6 +812,9 @@ namespace StreamTok.GtaV.Characters
             public int StageEnds;
             public int NextBeamBlast;
             public Vector3 BeamDirection;
+
+            public int NextGift;        // gift_bombs
+            public bool Dressed;        // santa: ya tiene gorro y bolsa
 
             public bool Flying;
             public int NextFlight;
